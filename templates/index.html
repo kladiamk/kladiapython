@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f5f8fc">
+    <meta name="description" content="대한민국 주요 도시의 오늘 날씨와 주간 예보를 확인하세요." id="page-description">
+    <title id="page-title">오늘의 날씨 | 대한민국 날씨</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+  </head>
+  <body>
+    <div class="page-shell">
+      <header class="topbar">
+        <a class="brand" href="/" aria-label="오늘의 날씨 홈" data-i18n-aria="homeLabel">
+          <span class="brand-mark" aria-hidden="true">☀</span>
+          <span><span data-i18n="brand">날씨</span><span class="brand-light" data-i18n="brandLight">, 오늘</span></span>
+        </a>
+        <div class="topbar-right">
+          <span class="live-dot"></span>
+          <span data-i18n="koreaWeather">대한민국 날씨</span>
+          <span class="topbar-divider"></span>
+          <time id="today-date">오늘</time>
+          <button id="language-toggle" class="language-toggle" type="button" aria-label="Switch to English">English</button>
+        </div>
+      </header>
+
+      <main>
+        <section class="intro">
+          <div>
+            <p class="eyebrow">DAILY WEATHER · KOREA</p>
+            <h1 data-i18n="headline">날씨를 확인하고, 미리 계획해 보세요.</h1>
+            <p class="intro-copy" data-i18n="introCopy">도시를 선택해 현재 날씨, 과거 기록, 외출 시간대 예보를 확인하세요.</p>
+          </div>
+          <div class="city-list" role="group" aria-label="도시 선택" data-i18n-aria="cityPicker">
+            {% for key, city in cities.items() %}
+              <button class="city-button{% if key == 'seoul' %} active{% endif %}" type="button" data-city="{{ key }}" data-name-ko="{{ city.name }}" data-name-en="{{ city.english_name }}" aria-pressed="{{ 'true' if key == 'seoul' else 'false' }}">{{ city.name }}</button>
+            {% endfor %}
+          </div>
+        </section>
+
+        <nav class="page-tabs" role="tablist" aria-label="날씨 기능" data-i18n-aria="weatherFeatures">
+          <button class="page-tab active" id="tab-weather" type="button" role="tab" aria-selected="true" aria-controls="weather-view" data-page="weather-view" data-i18n="tabWeather">오늘 날씨</button>
+          <button class="page-tab" id="tab-compare" type="button" role="tab" aria-selected="false" aria-controls="compare-view" data-page="compare-view" data-i18n="tabCompare">과거 날씨 비교</button>
+          <button class="page-tab" id="tab-planner" type="button" role="tab" aria-selected="false" aria-controls="planner-view" data-page="planner-view" data-i18n="tabPlanner">외출 날씨 계획</button>
+        </nav>
+
+        <section class="view-panel" id="weather-view" role="tabpanel" aria-labelledby="tab-weather">
+          <div id="status-message" class="status-message" role="status" hidden></div>
+          <div id="weather-content" aria-live="polite">
+          <section class="dashboard-grid" aria-label="현재 날씨" data-i18n-aria="currentWeather">
+            <article class="card hero-card">
+              <div class="hero-topline">
+                <div>
+                  <p class="eyebrow muted-eyebrow">CURRENT WEATHER</p>
+                  <h2 id="city-name">서울</h2>
+                  <p class="date-line" id="current-date">오늘</p>
+                </div>
+                <div class="weather-symbol" id="current-icon" aria-hidden="true">☀️</div>
+              </div>
+              <div class="hero-reading">
+                <span id="current-temp">--</span><span class="degree">°</span>
+                <div class="condition-block">
+                  <strong id="current-condition">날씨 확인 중</strong>
+                  <span><span data-i18n="feelsLike">체감</span> <b id="feels-like">--°</b></span>
+                </div>
+              </div>
+              <div class="hero-range">
+                <span data-i18n="todaysTemperature">오늘의 기온</span>
+                <strong><span id="today-high">--°</span><span class="range-slash"> / </span><span id="today-low">--°</span></strong>
+              </div>
+              <div class="hero-footer">
+                <span><span class="sunrise-icon">↗</span> <span data-i18n="sunrise">일출</span> <b id="sunrise">--:--</b></span>
+                <span><span class="sunset-icon">↘</span> <span data-i18n="sunset">일몰</span> <b id="sunset">--:--</b></span>
+                <span class="updated-label"><span data-i18n="updated">업데이트</span> <b id="updated-at">--:--</b></span>
+              </div>
+            </article>
+
+            <article class="card details-card">
+              <div class="section-heading">
+                <div>
+                  <p class="eyebrow muted-eyebrow">WEATHER DETAILS</p>
+                  <h2 data-i18n="weatherDetails">오늘의 날씨 정보</h2>
+                </div>
+                <span class="detail-date" data-i18n="current">현재 기준</span>
+              </div>
+              <div class="detail-grid">
+                <div class="detail-item">
+                  <span class="detail-icon humidity-icon">◉</span>
+                  <span class="detail-label" data-i18n="humidity">습도</span>
+                  <strong id="humidity">--%</strong>
+                  <small data-i18n="relativeHumidity">상대 습도</small>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-icon rain-icon">⌁</span>
+                  <span class="detail-label" data-i18n="rainChance">강수 확률</span>
+                  <strong id="rain-chance">--%</strong>
+                  <small data-i18n="todayForecast">오늘 예상</small>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-icon wind-icon">〰</span>
+                  <span class="detail-label" data-i18n="wind">바람</span>
+                  <strong id="wind-speed">-- <em>km/h</em></strong>
+                  <small data-i18n="windSpeed">풍속</small>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-icon drop-icon">◌</span>
+                  <span class="detail-label" data-i18n="expectedRainfall">예상 강수량</span>
+                  <strong id="rain-amount">-- <em>mm</em></strong>
+                  <small data-i18n="todayTotal">오늘 누적</small>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-icon uv-icon">✳</span>
+                  <span class="detail-label" data-i18n="uvIndex">자외선 지수</span>
+                  <strong id="uv-index">--</strong>
+                  <small data-i18n="todayMax">오늘 최고</small>
+                </div>
+                <div class="detail-item">
+                  <span class="detail-icon feels-icon">◒</span>
+                  <span class="detail-label" data-i18n="feelsTemperature">체감 온도</span>
+                  <strong id="detail-feels-like">--°</strong>
+                  <small data-i18n="current">현재 기준</small>
+                </div>
+              </div>
+            </article>
+          </section>
+
+          <section class="card hourly-card">
+            <div class="section-heading compact-heading">
+              <div>
+                <p class="eyebrow muted-eyebrow">HOUR BY HOUR</p>
+                <h2 data-i18n="hourlyForecast">시간대별 예보</h2>
+              </div>
+              <span class="subtle-note" data-i18n="hourlySubline">오늘의 기온과 강수 확률</span>
+            </div>
+            <div class="hourly-list" id="hourly-list"></div>
+          </section>
+
+          <section class="card weekly-card">
+            <div class="section-heading compact-heading">
+              <div>
+                <p class="eyebrow muted-eyebrow">THE WEEK AHEAD</p>
+                <h2 data-i18n="weeklyWeather">주간 날씨</h2>
+              </div>
+              <span class="subtle-note" data-i18n="nextSevenDays">앞으로 7일</span>
+            </div>
+            <div class="weekly-list" id="weekly-list"></div>
+          </section>
+          </div>
+        </section>
+
+        <section class="view-panel" id="compare-view" role="tabpanel" aria-labelledby="tab-compare" hidden>
+          <div class="tool-intro">
+            <p class="eyebrow">HISTORICAL COMPARISON</p>
+            <h2 data-i18n="compareHeading">다른 시기의 날씨와 비교하기</h2>
+            <p data-i18n="compareIntro">날짜 범위를 직접 고르거나 빠른 비교를 선택하세요. 과거 관측 기준이며 최근 5일은 자료가 아직 완성되지 않을 수 있어요.</p>
+          </div>
+          <form id="compare-form" class="card form-card">
+            <div class="preset-row" role="group" aria-label="비교 기간 빠른 선택" data-i18n-aria="comparisonPresets">
+              <button class="preset-button" type="button" data-preset="day" data-i18n="presetDay">하루 비교</button>
+              <button class="preset-button active" type="button" data-preset="month" data-i18n="presetMonth">한 달 비교</button>
+              <button class="preset-button" type="button" data-preset="year" data-i18n="presetYear">1년 비교</button>
+            </div>
+            <div class="comparison-periods">
+              <fieldset>
+                <legend><span class="period-marker first-marker"></span><span data-i18n="periodA">기간 A</span></legend>
+                <label><span data-i18n="startDate">시작일</span><input id="first-start" name="first_start" type="date" required></label>
+                <label><span data-i18n="endDate">종료일</span><input id="first-end" name="first_end" type="date" required></label>
+              </fieldset>
+              <span class="versus">VS</span>
+              <fieldset>
+                <legend><span class="period-marker second-marker"></span><span data-i18n="periodB">기간 B</span></legend>
+                <label><span data-i18n="startDate">시작일</span><input id="second-start" name="second_start" type="date" required></label>
+                <label><span data-i18n="endDate">종료일</span><input id="second-end" name="second_end" type="date" required></label>
+              </fieldset>
+            </div>
+            <button class="primary-button" type="submit"><span data-i18n="compareButton">날씨 비교하기</span> <span aria-hidden="true">→</span></button>
+          </form>
+          <div id="compare-status" class="status-message" role="status" hidden></div>
+          <section id="compare-results" class="card results-card" aria-live="polite" hidden></section>
+          <p class="data-note"><span data-i18n="compareDataNote">과거 일별 기온·강수량 및 시간별 습도 · 데이터 제공</span> <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>
+        </section>
+
+        <section class="view-panel" id="planner-view" role="tabpanel" aria-labelledby="tab-planner" hidden>
+          <div class="tool-intro">
+            <p class="eyebrow">OUTDOOR WEATHER PLANNER</p>
+            <h2 data-i18n="plannerHeading">외출 시간대의 날씨 미리 보기</h2>
+            <p data-i18n="plannerIntro">장소와 시간을 입력하면 시간별 날씨와 가장 덥거나 추운 시점을 알려드려요.</p>
+          </div>
+          <form id="planner-form" class="card form-card planner-form">
+            <label><span data-i18n="outingStart">외출 시작</span><input id="plan-start" name="start" type="datetime-local" step="3600" required></label>
+            <label><span data-i18n="outingEnd">외출 종료</span><input id="plan-end" name="end" type="datetime-local" step="3600" required></label>
+            <button class="primary-button" type="submit"><span data-i18n="plannerButton">외출 날씨 확인하기</span> <span aria-hidden="true">→</span></button>
+          </form>
+          <div class="forecast-caveat"><span aria-hidden="true">ⓘ</span><span data-i18n="forecastCaveat">예보는 오늘부터 16일 이내 일정만 제공됩니다. 먼 미래의 날씨는 실제 예보가 아니므로 이 도구에서는 보여주지 않아요.</span></div>
+          <div id="planner-status" class="status-message" role="status" hidden></div>
+          <section id="planner-results" class="planner-results" aria-live="polite" hidden></section>
+          <p class="data-note"><span data-i18n="plannerDataNote">시간별 기온·체감 온도·습도·강수 확률·풍속 · 데이터 제공</span> <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></p>
+        </section>
+      </main>
+      <footer>
+        <span><span data-i18n="weatherDataBy">날씨 데이터 제공</span> <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a></span>
+        <span data-i18n="timezoneLabel">대한민국 표준시 · Asia/Seoul</span>
+      </footer>
+    </div>
+  </body>
+</html>

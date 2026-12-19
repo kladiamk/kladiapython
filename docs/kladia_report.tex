@@ -1,0 +1,261 @@
+% !TEX program = xelatex
+\documentclass[11pt,a4paper]{article}
+
+\usepackage{fontspec}
+\usepackage[margin=25mm]{geometry}
+\usepackage{graphicx}
+\graphicspath{{docs/screenshots/}{screenshots/}}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{xcolor}
+\usepackage{fvextra}
+\usepackage[hidelinks]{hyperref}
+\fvset{frame=single, framesep=2mm, fontsize=\small, breaklines=true}
+\setcounter{tocdepth}{1}
+
+\title{Term Project Final Report\\[6pt]\large South Korea Weather Dashboard}
+\author{\textbf{Kladia}\\[3pt]Individual Project}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\tableofcontents
+\clearpage
+
+\section{Overview}
+
+\subsection{Topic and Purpose}
+This web application brings current conditions, short-range forecasts, and historical observations for major South Korean cities into one place.
+Users can select Seoul, Busan, Incheon, Daegu, or Jeju to view temperature, humidity, rainfall, wind, and related weather details.
+They can also compare two historical periods and inspect hourly forecasts for a planned outing, including the hottest and coldest hours.
+The goal is to support everyday outdoor and schedule planning with accessible weather information.
+
+\subsection{Main Features}
+\begin{itemize}
+  \item Provides current weather, today's details, hourly forecasts, and a 7-day forecast for five major South Korean cities.
+  \item Compares historical weather periods of up to 366 days, including day, month, and year comparisons.
+  \item Shows hourly temperature, feels-like temperature, humidity, precipitation probability, and wind for a planned outing, and identifies the warmest and coldest times.
+  \item Provides Korean and English interfaces and remembers the user's language selection.
+\end{itemize}
+
+\subsection{Runtime Environment}
+\begin{center}
+\begin{tabularx}{\linewidth}{l X}
+\toprule
+Item & Details \\
+\midrule
+Database & None. Weather data is retrieved from the Open-Meteo APIs. \\
+Languages and versions & Python 3.12.3, HTML, CSS, JavaScript \\
+Frameworks and libraries & Flask 3.1.3 and the Python standard library \\
+External data provider & Open-Meteo Forecast API and Historical Weather API \\
+Runtime environment & Flask development server on Linux, port 60500 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\section{Requirements and User Scenarios}
+
+\subsection{Requirements}
+The original course specification file was not provided. Requirements were therefore derived from the implemented interface and API behavior and recorded in \texttt{docs/kladia\_spec.xlsx}.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l X l}
+\toprule
+ID & Requirement & Feature \\
+\midrule
+REQ-01 & Users can select a supported city and view current temperature, feels-like temperature, humidity, precipitation, wind, and the weekly forecast. & FEAT-01 \\
+REQ-02 & Users can compare two historical date ranges using average high and low temperatures, average humidity, total rainfall, and rainy days. & FEAT-02 \\
+REQ-03 & Historical comparison ranges must not overlap, and each range must be no longer than 366 days. & FEAT-02 \\
+REQ-04 & Users can enter a supported city and an outing start and end time to view hourly forecasts for that period. & FEAT-03 \\
+REQ-05 & Outing forecasts must use future, hour-aligned times and stay within the 16-day forecast horizon. & FEAT-03 \\
+REQ-06 & Users can use the interface in Korean or English, and their language choice is retained on later visits. & FEAT-04 \\
+REQ-07 & The application clearly reports invalid cities or dates, overlapping ranges, out-of-range forecasts, and external API errors. & FEAT-05 \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{User Scenarios}
+
+\paragraph{Scenario 1: Check weather before going out}
+The user selects Busan on the website. The system displays current conditions, today's details, hourly forecasts, and the 7-day forecast for Busan.
+The user then enters an outing start and end time in the outdoor planner. The system shows hourly temperatures and expected conditions and highlights when the highest and lowest temperatures are expected.
+
+\paragraph{Scenario 2 (exception case): Invalid outing schedule}
+The user enters an outing beyond the 16-day forecast horizon or chooses an end time earlier than the start time.
+The server validates the request and returns an appropriate error response; the interface explains what needs to be corrected.
+This validation prevents unavailable forecast data from being presented as a normal result.
+
+\paragraph{Scenario 3: Compare historical weather}
+The user selects a month-comparison preset to compare the most recently completed month in Seoul with the same month in the previous year.
+The server retrieves both periods from the historical weather API, calculates summary statistics and extremes, and displays the differences in a table.
+The most recent five days are excluded to account for archive-data delays.
+
+\subsection{UML Diagrams}
+
+\begin{figure}[htbp]
+  \centering
+  \fbox{\begin{minipage}{0.88\linewidth}
+    \centering
+    \textbf{User}\\[4pt]
+    $\downarrow$ Selects a city and feature\\[4pt]
+    \textbf{Weather Web Application}\\[4pt]
+    Current weather \quad Historical comparison \quad Outdoor planner\\[4pt]
+    $\downarrow$ Read-only weather data request\\[4pt]
+    \textbf{Open-Meteo API}
+  \end{minipage}}
+  \caption{User features and the external weather-data provider}
+  \label{fig:usecase}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tabularx}{0.95\linewidth}{l X X X}
+  \toprule
+  Step & User & Browser & Flask / Open-Meteo \\
+  \midrule
+  1 & Enters comparison periods & Validates form values & \\
+  2 & Submits comparison & Sends \texttt{/api/compare} request & Validates city, dates, and ranges \\
+  3 & & Shows loading state & Retrieves both periods from Historical API \\
+  4 & & Displays results & Calculates summaries and returns JSON \\
+  \bottomrule
+  \end{tabularx}
+  \caption{Sequence of a historical weather comparison request}
+  \label{fig:sequence}
+\end{figure}
+
+\section{Data Architecture}
+
+\subsection{Data Storage and Flow}
+The project does not use a relational database. It has no user accounts or editable business data; weather data is retrieved from the Open-Meteo APIs in read-only requests.
+City coordinates are defined in the server's \texttt{CITIES} configuration. Current weather responses are cached in process memory for 10 minutes per city.
+The cache is lost when the server process stops. Historical comparisons and outing forecasts are retrieved from the external APIs when requested.
+
+\subsection{External Data and Limitations}
+\begin{itemize}
+  \item Current conditions and weekly forecasts are retrieved from the Open-Meteo Forecast API. The main page requests a 7-day forecast.
+  \item Historical comparisons use daily temperature and rainfall and hourly humidity from the Historical Weather API.
+  \item The outdoor planner uses hourly Forecast API data and is limited to the next 16 days.
+  \item Historical data may be delayed by about five days. The service limits the latest selectable date accordingly.
+  \item Supported locations are limited to Seoul, Busan, Incheon, Daegu, and Jeju; arbitrary coordinate search is not implemented.
+\end{itemize}
+
+\section{API and Feature Mapping}
+
+\subsection{Feature--Function--API Mapping}
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l l l X}
+\toprule
+Feature & Function & API & Description \\
+\midrule
+FEAT-01 & FUNC-01 & \texttt{/api/weather} & Returns current conditions and a 7-day forecast for the selected city. Current responses use a 10-minute cache. \\
+FEAT-02 & FUNC-02 & \texttt{/api/compare} & Retrieves two historical periods and summarizes average temperatures, humidity, rainfall, and extremes. \\
+FEAT-03 & FUNC-03 & \texttt{/api/plan} & Returns hourly forecasts and temperature extremes within the requested outing period. \\
+FEAT-04 & FUNC-04 & Browser JavaScript & Switches static UI and dynamic results between Korean and English. The selected language is stored in the browser. \\
+FEAT-05 & FUNC-05 & Request validation and error handling & Validates supported cities, date ranges, and forecast horizons and returns appropriate errors for external API failures. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Request Validation and Safe External Requests}
+SQL injection prevention and prepared statements are not applicable because the project has no database or SQL queries.
+Cities are looked up in a server-side allowlist. Dates are parsed in ISO format, and the application checks range order, length, overlap, and forecast horizon.
+External API query strings are constructed with Python's \texttt{urlencode}. Network errors, timeouts, and invalid JSON responses are logged and returned as API errors.
+
+\section{Concurrency and Failure Handling}
+
+\subsection{Concurrent Requests}
+The application does not write user data or update a shared database. Transactions, isolation levels, rollbacks, and lost-update handling therefore do not apply.
+The current-weather cache is a regular in-process dictionary. Concurrent cache misses may cause duplicate external requests, but do not modify database state or corrupt user data.
+A production deployment should separately consider a production WSGI server, distributed caching, and request throttling.
+
+\subsection{Error Handling}
+Unsupported cities, invalid dates, overlapping comparison periods, and requests beyond the 16-day forecast horizon are rejected with HTTP 400 responses.
+External-provider connection failures, timeouts, and unreadable responses are handled as HTTP 502 errors.
+The browser distinguishes successful results from errors and does not replace failed external lookups with fabricated weather data.
+
+\section{Test Results}
+
+\subsection{Test Specifications and Results}
+The results below are based on the unittest cases in \texttt{tests/test\_app.py}. Tests that require provider responses use mocks for deterministic results.
+
+\begin{center}
+\small
+\begin{tabularx}{\linewidth}{l l X X c}
+\toprule
+ID & Target & Input and Expected Result & Actual Result & Pass \\
+\midrule
+TEST-01 & Homepage & GET \texttt{/}; HTTP 200 and city/features displayed & HTTP 200; city and feature text confirmed & Yes \\
+TEST-02 & City validation & Unsupported city; HTTP 400 and error response & HTTP 400; error key confirmed & Yes \\
+TEST-03 & Range validation & Overlapping comparison periods; HTTP 400 & HTTP 400; overlap error confirmed & Yes \\
+TEST-04 & Period comparison & Two valid periods; summary returned & City, average high, average humidity, and rainfall confirmed & Yes \\
+TEST-05 & Forecast horizon & Outing beyond 16 days; HTTP 400 & HTTP 400; horizon error confirmed & Yes \\
+TEST-06 & Outdoor forecast & Mock forecast with three hours; calculate extremes & Three hours returned; high of 18 deg C and low of 10 deg C confirmed & Yes \\
+TEST-07 & Weather API & Select Busan; city and weather data returned & HTTP 200; Busan data and provider call confirmed & Yes \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Demo Results}
+
+\paragraph{Normal Operation and Results}
+The Flask development server was run on port 60500, and the homepage and weather API were checked.
+The current-weather page displays current conditions and hourly and weekly forecasts for the selected city.
+Historical comparison and outing-planner features retrieve data from the Historical API and Forecast API, respectively.
+No data is stored in a database; only current weather is cached in process memory for 10 minutes.
+
+\paragraph{Concurrent Requests}
+The application has no feature requiring atomic updates, such as modifying records or decrementing inventory.
+Concurrent requests perform read-only external lookups. If the cache is empty, duplicate requests may occur; no database transaction or row lock is used.
+
+\paragraph{Invalid Input}
+In the screenshot, comparison Period B is set from January 1, 2024, through July 31, 2025, exceeding the 366-day maximum.
+The application rejects the request and displays a period-limit error. This demonstrates that invalid input is not treated as a successful result.
+Separate tests also confirm errors for unsupported cities, overlapping comparison ranges, and outing schedules beyond the forecast horizon.
+
+\paragraph{External Service Failure}
+If an external request encounters a network error, timeout, or invalid JSON response, the server logs the failure and returns HTTP 502.
+It does not fabricate weather information or present a normal result when no cached response is available.
+
+\paragraph{Screenshots}
+The screenshots below show the working dashboard, an outdoor forecast result, and the validation error for a comparison period exceeding 366 days.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{01-dashboard.png}
+  \caption{Current weather and details on the Seoul dashboard}
+  \label{fig:dashboard-screenshot}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{02-outdoor-planner.png}
+  \caption{Hourly outing forecast and the warmest and coldest hours}
+  \label{fig:planner-screenshot}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{03-invalid-range.png}
+  \caption{Validation error displayed because comparison Period B exceeds 366 days}
+  \label{fig:invalid-range-screenshot}
+\end{figure}
+
+\clearpage
+\section{Conclusion}
+This project provides current weather, historical period comparisons, hourly outing forecasts, and Korean and English interfaces in one Flask web application.
+Because it relies on external weather APIs, it depends on an internet connection and provider availability. Historical observations may be delayed, and outing forecasts are limited to 16 days.
+The city selector is limited to five major South Korean cities. Long-range future forecasts, custom coordinates, user accounts, persistent database storage, and production deployment are not implemented.
+Future improvements could include arbitrary location search, further accessibility and mobile testing, expanded API response caching, request throttling, and a production deployment configuration.
+
+\appendix
+\section{Repository and Demo Video}
+\begin{itemize}
+  \item Repository: \url{https://github.com/kladiamk/kladiapython}
+  \item Presentation slides: \url{slides/kladia_presentation.pdf}
+  \item Editable presentation source: \url{slides/kladia_presentation.odp}
+  \item Demo video: \url{https://drive.google.com/file/d/1ki6gXMv1MnrS68EpOqYygXW4pLFdzwYc/view?usp=sharing}
+\end{itemize}
+
+\end{document}
